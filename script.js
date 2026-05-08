@@ -1,304 +1,260 @@
 // DOM Content Loaded
-document.addEventListener("DOMContentLoaded", () => {
-  // Initialize all functionality
-  initializeLoading()
-  initializeNavigation()
-  initializeScrollAnimations()
-  initializePortfolioFilter()
-  initializeContactForm()
-  initializeSmoothScroll()
-})
-
-// Loading Screen
-function initializeLoading() {
-  const loadingScreen = document.getElementById("loading-screen")
-
-  window.addEventListener("load", () => {
-    setTimeout(() => {
-      loadingScreen.classList.add("fade-out")
-      setTimeout(() => {
-        loadingScreen.style.display = "none"
-      }, 500)
-    }, 1000)
-  })
-}
+document.addEventListener('DOMContentLoaded', () => {
+    initializeNavigation();
+    initializeScrollAnimations();
+    initializeFAQ();
+    initializeContactForm();
+    initializeSmoothScroll();
+    initializeStatsCounter();
+    initializeBackToTop();
+});
 
 // Navigation
 function initializeNavigation() {
-  const navbar = document.getElementById("navbar")
-  const hamburger = document.getElementById("hamburger")
-  const navMenu = document.getElementById("nav-menu")
-  const navLinks = document.querySelectorAll(".nav-link")
+    const navbar = document.getElementById('navbar');
+    const hamburger = document.getElementById('hamburger');
+    const navMenu = document.getElementById('nav-menu');
+    const navLinks = document.querySelectorAll('.nav-link');
 
-  // Navbar scroll effect
-  window.addEventListener("scroll", () => {
-    if (window.scrollY > 50) {
-      navbar.classList.add("scrolled")
-    } else {
-      navbar.classList.remove("scrolled")
-    }
-  })
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 50) {
+            navbar.classList.add('scrolled');
+        } else {
+            navbar.classList.remove('scrolled');
+        }
+    });
 
-  // Mobile menu toggle
-  hamburger.addEventListener("click", () => {
-    hamburger.classList.toggle("active")
-    navMenu.classList.toggle("active")
-  })
+    hamburger.addEventListener('click', () => {
+        hamburger.classList.toggle('active');
+        navMenu.classList.toggle('active');
+    });
 
-  // Close mobile menu when clicking on a link
-  navLinks.forEach((link) => {
-    link.addEventListener("click", () => {
-      hamburger.classList.remove("active")
-      navMenu.classList.remove("active")
-    })
-  })
+    navLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            hamburger.classList.remove('active');
+            navMenu.classList.remove('active');
+        });
+    });
 
-  // Active navigation link
-  window.addEventListener("scroll", () => {
-    let current = ""
-    const sections = document.querySelectorAll("section")
+    window.addEventListener('scroll', () => {
+        let current = '';
+        const sections = document.querySelectorAll('section[id]');
 
-    sections.forEach((section) => {
-      const sectionTop = section.offsetTop
-      const sectionHeight = section.clientHeight
-      if (scrollY >= sectionTop - 200) {
-        current = section.getAttribute("id")
-      }
-    })
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop;
+            if (scrollY >= sectionTop - 200) {
+                current = section.getAttribute('id');
+            }
+        });
 
-    navLinks.forEach((link) => {
-      link.classList.remove("active")
-      if (link.getAttribute("href") === `#${current}`) {
-        link.classList.add("active")
-      }
-    })
-  })
+        navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href') === '#' + current) {
+                link.classList.add('active');
+            }
+        });
+    });
 }
 
 // Scroll Animations
 function initializeScrollAnimations() {
-  const observerOptions = {
-    threshold: 0.1,
-    rootMargin: "0px 0px -50px 0px",
-  }
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
 
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("visible")
-      }
-    })
-  }, observerOptions)
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+            }
+        });
+    }, observerOptions);
 
-  // Observe all elements with fade-in class
-  const fadeElements = document.querySelectorAll(".fade-in")
-  fadeElements.forEach((element) => {
-    observer.observe(element)
-  })
+    const fadeElements = document.querySelectorAll('.fade-in');
+    fadeElements.forEach(element => {
+        observer.observe(element);
+    });
 }
 
-// Portfolio Filter
-function initializePortfolioFilter() {
-  const filterButtons = document.querySelectorAll(".filter-btn")
-  const portfolioItems = document.querySelectorAll(".portfolio-item")
+// FAQ Accordion
+function initializeFAQ() {
+    const faqItems = document.querySelectorAll('.faq-item');
 
-  filterButtons.forEach((button) => {
-    button.addEventListener("click", function () {
-      const filter = this.getAttribute("data-filter")
+    faqItems.forEach(item => {
+        const question = item.querySelector('.faq-question');
 
-      // Update active button
-      filterButtons.forEach((btn) => btn.classList.remove("active"))
-      this.classList.add("active")
+        question.addEventListener('click', () => {
+            const isActive = item.classList.contains('active');
 
-      // Filter portfolio items
-      portfolioItems.forEach((item) => {
-        const category = item.getAttribute("data-category")
+            faqItems.forEach(other => {
+                other.classList.remove('active');
+            });
 
-        if (filter === "all" || category === filter) {
-          item.classList.remove("hidden")
-          setTimeout(() => {
-            item.style.display = "block"
-          }, 10)
-        } else {
-          item.classList.add("hidden")
-          setTimeout(() => {
-            if (item.classList.contains("hidden")) {
-              item.style.display = "none"
+            if (!isActive) {
+                item.classList.add('active');
             }
-          }, 300)
-        }
-      })
-    })
-  })
+        });
+    });
 }
 
 // Contact Form
 function initializeContactForm() {
-  const contactForm = document.getElementById("contact-form")
+    const form = document.getElementById('contact-form');
+    if (!form) return;
 
-  contactForm.addEventListener("submit", function (e) {
-    e.preventDefault()
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
 
-    // Get form data
-    const formData = new FormData(this)
-    const name = formData.get("name")
-    const email = formData.get("email")
-    const subject = formData.get("subject")
-    const message = formData.get("message")
+        const name = form.querySelector('#name').value.trim();
+        const phone = form.querySelector('#phone').value.trim();
+        const message = form.querySelector('#message').value.trim();
 
-    // Basic validation
-    if (!name || !email || !subject || !message) {
-      showNotification("Please fill in all fields.", "error")
-      return
-    }
+        if (!name || !phone || !message) {
+            showNotification('Mohon lengkapi semua field.', 'error');
+            return;
+        }
 
-    if (!isValidEmail(email)) {
-      showNotification("Please enter a valid email address.", "error")
-      return
-    }
+        var waMessage = 'Halo, saya ' + name + ' (' + phone + '). ' + message;
+        var waUrl = 'https://wa.me/6281234567890?text=' + encodeURIComponent(waMessage);
 
-    // Simulate form submission
-    const submitButton = this.querySelector(".submit-button")
-    const originalText = submitButton.textContent
+        showNotification('Mengalihkan ke WhatsApp...', 'success');
 
-    submitButton.textContent = "Sending..."
-    submitButton.disabled = true
+        setTimeout(function() {
+            window.open(waUrl, '_blank');
+        }, 1000);
 
-    setTimeout(() => {
-      showNotification("Thank you! Your message has been sent successfully.", "success")
-      contactForm.reset()
-      submitButton.textContent = originalText
-      submitButton.disabled = false
-    }, 2000)
-  })
+        form.reset();
+    });
 }
 
 // Smooth Scroll
 function initializeSmoothScroll() {
-  const links = document.querySelectorAll('a[href^="#"]')
+    var links = document.querySelectorAll('a[href^="#"]');
 
-  links.forEach((link) => {
-    link.addEventListener("click", function (e) {
-      e.preventDefault()
+    links.forEach(function(link) {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
 
-      const targetId = this.getAttribute("href")
-      const targetSection = document.querySelector(targetId)
+            var targetId = this.getAttribute('href');
+            if (targetId === '#') return;
+            var targetSection = document.querySelector(targetId);
 
-      if (targetSection) {
-        const offsetTop = targetSection.offsetTop - 70 // Account for fixed navbar
+            if (targetSection) {
+                var offsetTop = targetSection.offsetTop - 70;
 
+                window.scrollTo({
+                    top: offsetTop,
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+}
+
+// Stats Counter Animation
+function initializeStatsCounter() {
+    var statNumbers = document.querySelectorAll('.stat-number[data-target]');
+    var hasAnimated = false;
+
+    function animateCounters() {
+        statNumbers.forEach(function(counter) {
+            var target = parseInt(counter.getAttribute('data-target'));
+            var duration = 2000;
+            var startTime = null;
+
+            function updateCount(timestamp) {
+                if (!startTime) startTime = timestamp;
+                var progress = Math.min((timestamp - startTime) / duration, 1);
+                var easeProgress = 1 - Math.pow(1 - progress, 3);
+                var currentValue = Math.floor(easeProgress * target);
+                counter.textContent = currentValue.toLocaleString('id-ID');
+
+                if (progress < 1) {
+                    requestAnimationFrame(updateCount);
+                } else {
+                    counter.textContent = target.toLocaleString('id-ID');
+                }
+            }
+
+            requestAnimationFrame(updateCount);
+        });
+    }
+
+    var statsSection = document.querySelector('.stats-bar');
+    if (!statsSection) return;
+
+    var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+            if (entry.isIntersecting && !hasAnimated) {
+                hasAnimated = true;
+                animateCounters();
+            }
+        });
+    }, { threshold: 0.5 });
+
+    observer.observe(statsSection);
+}
+
+// Back to Top Button
+function initializeBackToTop() {
+    var backToTop = document.getElementById('backToTop');
+    if (!backToTop) return;
+
+    window.addEventListener('scroll', function() {
+        if (window.scrollY > 500) {
+            backToTop.classList.add('visible');
+        } else {
+            backToTop.classList.remove('visible');
+        }
+    });
+
+    backToTop.addEventListener('click', function() {
         window.scrollTo({
-          top: offsetTop,
-          behavior: "smooth",
-        })
-      }
-    })
-  })
+            top: 0,
+            behavior: 'smooth'
+        });
+    });
 }
 
-// Utility Functions
-function isValidEmail(email) {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  return emailRegex.test(email)
-}
-
+// Notification
 function showNotification(message, type) {
-  // Create notification element
-  const notification = document.createElement("div")
-  notification.className = `notification ${type}`
-  notification.textContent = message
+    var notification = document.createElement('div');
+    notification.textContent = message;
 
-  // Style the notification
-  notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background-color: ${type === "success" ? "#28a745" : "#dc3545"};
-        color: white;
-        padding: 1rem 1.5rem;
-        border-radius: 5px;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-        z-index: 10000;
-        transform: translateX(100%);
-        transition: transform 0.3s ease;
-    `
+    var bgColor = type === 'success' ? '#27ae60' : '#e74c3c';
 
-  document.body.appendChild(notification)
+    notification.style.cssText =
+        'position:fixed;top:20px;right:20px;background:' + bgColor +
+        ';color:#fff;padding:1rem 1.5rem;border-radius:10px;' +
+        'box-shadow:0 5px 15px rgba(0,0,0,0.2);z-index:10000;' +
+        'transform:translateX(120%);transition:transform 0.3s ease;font-size:0.95rem;';
 
-  // Animate in
-  setTimeout(() => {
-    notification.style.transform = "translateX(0)"
-  }, 100)
+    document.body.appendChild(notification);
 
-  // Remove after 5 seconds
-  setTimeout(() => {
-    notification.style.transform = "translateX(100%)"
-    setTimeout(() => {
-      document.body.removeChild(notification)
-    }, 300)
-  }, 5000)
+    setTimeout(function() {
+        notification.style.transform = 'translateX(0)';
+    }, 100);
+
+    setTimeout(function() {
+        notification.style.transform = 'translateX(120%)';
+        setTimeout(function() {
+            if (notification.parentNode) {
+                document.body.removeChild(notification);
+            }
+        }, 300);
+    }, 4000);
 }
 
-// Parallax Effect for Hero Section (Optional)
-window.addEventListener("scroll", () => {
-  const scrolled = window.pageYOffset
-  const hero = document.querySelector(".hero")
-  const rate = scrolled * -0.5
+// Keyboard accessibility
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        var hamburger = document.getElementById('hamburger');
+        var navMenu = document.getElementById('nav-menu');
 
-  if (hero) {
-    hero.style.transform = `translateY(${rate}px)`
-  }
-})
-
-// Performance optimization: Throttle scroll events
-function throttle(func, wait) {
-  let timeout
-  return function executedFunction(...args) {
-    const later = () => {
-      clearTimeout(timeout)
-      func(...args)
+        if (navMenu && navMenu.classList.contains('active')) {
+            hamburger.classList.remove('active');
+            navMenu.classList.remove('active');
+        }
     }
-    clearTimeout(timeout)
-    timeout = setTimeout(later, wait)
-  }
-}
-
-// Apply throttling to scroll events
-const throttledScrollHandler = throttle(() => {
-  // Scroll-dependent functions can be called here
-}, 16) // ~60fps
-
-window.addEventListener("scroll", throttledScrollHandler)
-
-// Keyboard navigation support
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    // Close mobile menu if open
-    const hamburger = document.getElementById("hamburger")
-    const navMenu = document.getElementById("nav-menu")
-
-    if (navMenu.classList.contains("active")) {
-      hamburger.classList.remove("active")
-      navMenu.classList.remove("active")
-    }
-  }
-})
-
-// Focus management for accessibility
-document.addEventListener("DOMContentLoaded", () => {
-  const focusableElements = document.querySelectorAll(
-    'a, button, input, textarea, select, [tabindex]:not([tabindex="-1"])',
-  )
-
-  focusableElements.forEach((element) => {
-    element.addEventListener("focus", function () {
-      this.style.outline = "2px solid #007BFF"
-      this.style.outlineOffset = "2px"
-    })
-
-    element.addEventListener("blur", function () {
-      this.style.outline = ""
-      this.style.outlineOffset = ""
-    })
-  })
-})
+});
