@@ -6,6 +6,20 @@ const mobileMenuOverlay = document.getElementById('mobile-menu-overlay');
 
 let searchTimeout = null;
 
+function escapeHTML(str) {
+    if (str == null) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function sanitizeId(str) {
+    return String(str).replace(/[^a-zA-Z0-9_-]/g, '');
+}
+
 function formatViews(num) {
     if (num >= 1_000_000_000) return (num / 1_000_000_000).toFixed(1) + 'B';
     if (num >= 1_000_000) return (num / 1_000_000).toFixed(1) + 'M';
@@ -54,11 +68,15 @@ function dramaCard(drama, index) {
     if (drama.label_hot) badges.push('<span class="badge-hot">Hot</span>');
     if (drama.label_new) badges.push('<span class="badge-new">Baru</span>');
 
+    const safeId = sanitizeId(drama.collection_id);
+    const safeTitle = escapeHTML(drama.title);
+    const safeCover = escapeHTML(drama.cover);
+
     return `
-        <a href="#/detail/${drama.collection_id}" class="drama-card fade-in-up stagger-${(index % 4) + 1}">
+        <a href="#/detail/${safeId}" class="drama-card fade-in-up stagger-${(index % 4) + 1}">
             ${badges.length ? `<div class="drama-card-badges">${badges.join('')}</div>` : ''}
             <div class="drama-card-poster">
-                <img src="${drama.cover}" alt="${drama.title}" loading="lazy">
+                <img src="${safeCover}" alt="${safeTitle}" loading="lazy">
                 <div class="drama-card-overlay">
                     <div class="play-icon">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="white" stroke="none">
@@ -68,7 +86,7 @@ function dramaCard(drama, index) {
                 </div>
             </div>
             <div class="drama-card-info">
-                <div class="drama-card-title">${drama.title}</div>
+                <div class="drama-card-title">${safeTitle}</div>
                 <div class="drama-card-meta">
                     <span>
                         <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -104,13 +122,13 @@ async function renderHomePage() {
         if (heroDrama) {
             heroHTML = `
                 <div class="hero-banner">
-                    <div class="hero-banner-bg" style="background-image:url('${heroDrama.cover}')"></div>
+                    <div class="hero-banner-bg" style="background-image:url('${escapeHTML(heroDrama.cover)}')"></div>
                     <div class="hero-banner-gradient"></div>
                     <div class="hero-banner-content">
-                        <h1>${heroDrama.title}</h1>
-                        <p>${heroDrama.categories || ''}</p>
+                        <h1>${escapeHTML(heroDrama.title)}</h1>
+                        <p>${escapeHTML(heroDrama.categories || '')}</p>
                         <div class="hero-meta">
-                            <a href="#/detail/${heroDrama.collection_id}" class="hero-btn">
+                            <a href="#/detail/${sanitizeId(heroDrama.collection_id)}" class="hero-btn">
                                 <svg viewBox="0 0 24 24" width="18" height="18" fill="white" stroke="none"><polygon points="6 3 20 12 6 21 6 3"/></svg>
                                 Tonton Sekarang
                             </a>
@@ -178,7 +196,7 @@ async function renderSearchResults(query) {
                         <circle cx="11" cy="11" r="8"/>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                     </svg>
-                    <h3>Tidak ada hasil untuk "${query}"</h3>
+                    <h3>Tidak ada hasil untuk "${escapeHTML(query)}"</h3>
                     <p>Coba kata kunci lain</p>
                 </div>`;
             return;
@@ -186,7 +204,7 @@ async function renderSearchResults(query) {
 
         app.innerHTML = `
             <div class="search-results-header">
-                <h2>Hasil pencarian: <span>"${query}"</span></h2>
+                <h2>Hasil pencarian: <span>"${escapeHTML(query)}"</span></h2>
             </div>
             <div class="section">
                 ${dramaGrid(results)}
@@ -199,16 +217,20 @@ async function renderSearchResults(query) {
 
 async function renderDetailPage(collectionId) {
     showLoading();
+    const safeId = sanitizeId(collectionId);
     try {
-        const data = await fetchAPI('/detail?collection_id=' + collectionId);
+        const data = await fetchAPI('/detail?collection_id=' + safeId);
 
-        const cover = (data.cover_urls && data.cover_urls[0]) || '';
-        const avatar = (data.avatar_urls && data.avatar_urls[0]) || '';
-        const tags = [];
+        const cover = escapeHTML((data.cover_urls && data.cover_urls[0]) || '');
+        const avatar = escapeHTML((data.avatar_urls && data.avatar_urls[0]) || '');
+        const safeTitle = escapeHTML(data.title);
+        const safeDesc = escapeHTML(data.description);
+        const safeChannel = escapeHTML(data.channel || '');
+        const safeType = escapeHTML(data.type || '');
 
         let episodeBtns = '';
         for (let i = 1; i <= data.total_episodes; i++) {
-            episodeBtns += `<a href="#/play/${collectionId}/${i}" class="episode-btn">${i}</a>`;
+            episodeBtns += `<a href="#/play/${safeId}/${i}" class="episode-btn">${i}</a>`;
         }
 
         app.innerHTML = `
@@ -222,11 +244,10 @@ async function renderDetailPage(collectionId) {
                     <div class="detail-hero-gradient"></div>
                     <div class="detail-hero-content">
                         <div class="detail-poster">
-                            <img src="${cover}" alt="${data.title}">
+                            <img src="${cover}" alt="${safeTitle}">
                         </div>
                         <div class="detail-info">
-                            <h1>${data.title}</h1>
-                            ${tags.length ? `<div class="detail-tags">${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>` : ''}
+                            <h1>${safeTitle}</h1>
                             <div class="detail-stats">
                                 <div class="detail-stat">
                                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -236,14 +257,14 @@ async function renderDetailPage(collectionId) {
                                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
                                     ${data.total_episodes} Episode
                                 </div>
-                                ${data.type ? `<div class="detail-stat">
+                                ${safeType ? `<div class="detail-stat">
                                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                                    ${data.type}
+                                    ${safeType}
                                 </div>` : ''}
                             </div>
-                            ${data.description ? `<p class="detail-description">${data.description}</p>` : ''}
+                            ${safeDesc ? `<p class="detail-description">${safeDesc}</p>` : ''}
                             <div class="detail-actions">
-                                <a href="#/play/${collectionId}/1" class="btn-primary">
+                                <a href="#/play/${safeId}/1" class="btn-primary">
                                     <svg viewBox="0 0 24 24" width="18" height="18" fill="white" stroke="none"><polygon points="6 3 20 12 6 21 6 3"/></svg>
                                     Tonton Episode 1
                                 </a>
@@ -253,9 +274,9 @@ async function renderDetailPage(collectionId) {
                 </div>
                 ${avatar ? `
                 <div class="channel-info">
-                    <img src="${avatar}" alt="${data.channel}" class="channel-avatar">
+                    <img src="${avatar}" alt="${safeChannel}" class="channel-avatar">
                     <div>
-                        <div class="channel-name">${data.channel || ''}</div>
+                        <div class="channel-name">${safeChannel}</div>
                         <div class="channel-followers">${data.channel_followers ? formatViews(data.channel_followers) + ' followers' : ''}</div>
                     </div>
                 </div>` : ''}
@@ -274,10 +295,12 @@ async function renderDetailPage(collectionId) {
 
 async function renderPlayerPage(collectionId, episodeNum) {
     showLoading();
+    const safeId = sanitizeId(collectionId);
+    const safeEp = parseInt(episodeNum, 10) || 1;
     try {
         const [epData, detailData] = await Promise.all([
-            fetchAPI(`/episode?collection_id=${collectionId}&episodeNumber=${episodeNum}`),
-            fetchAPI(`/detail?collection_id=${collectionId}`)
+            fetchAPI(`/episode?collection_id=${safeId}&episodeNumber=${safeEp}`),
+            fetchAPI(`/detail?collection_id=${safeId}`)
         ]);
 
         let videoUrl = '';
@@ -319,7 +342,7 @@ async function renderPlayerPage(collectionId, episodeNum) {
                         <line x1="9" y1="9" x2="15" y2="15"/>
                     </svg>
                     <p>Video tidak tersedia untuk episode ini.</p>
-                    <a href="#/detail/${collectionId}" class="btn-secondary">Kembali ke Detail</a>
+                    <a href="#/detail/${safeId}" class="btn-secondary">Kembali ke Detail</a>
                 </div>`;
         }
 
@@ -327,18 +350,18 @@ async function renderPlayerPage(collectionId, episodeNum) {
             <div class="player-page">
                 ${playerHTML}
                 <div class="player-info">
-                    <h1>${detailData.title || epData.title || 'Drama'}</h1>
+                    <h1>${escapeHTML(detailData.title || epData.title || 'Drama')}</h1>
                     <div class="player-episode-label">Episode ${ep} dari ${totalEps}</div>
                     <div class="player-nav">
-                        <button onclick="window.location.hash='/play/${collectionId}/${prevEp}'" ${!prevEp ? 'disabled' : ''}>
+                        <button data-nav="${prevEp ? '#/play/' + safeId + '/' + prevEp : ''}" ${!prevEp ? 'disabled' : ''}>
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
                             Sebelumnya
                         </button>
-                        <a href="#/detail/${collectionId}" class="btn-secondary" style="font-size:0.9rem;padding:10px 20px;">
+                        <a href="#/detail/${safeId}" class="btn-secondary" style="font-size:0.9rem;padding:10px 20px;">
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                             Detail Drama
                         </a>
-                        <button onclick="window.location.hash='/play/${collectionId}/${nextEp}'" ${!nextEp ? 'disabled' : ''}>
+                        <button data-nav="${nextEp ? '#/play/' + safeId + '/' + nextEp : ''}" ${!nextEp ? 'disabled' : ''}>
                             Selanjutnya
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
                         </button>
@@ -352,11 +375,18 @@ async function renderPlayerPage(collectionId, episodeNum) {
                 </div>
             </div>`;
 
+        document.querySelectorAll('[data-nav]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var target = this.getAttribute('data-nav');
+                if (target) window.location.hash = target;
+            });
+        });
+
         const video = document.getElementById('video-player');
         if (video) {
             video.addEventListener('ended', function () {
                 if (nextEp) {
-                    window.location.hash = `/play/${collectionId}/${nextEp}`;
+                    window.location.hash = '/play/' + safeId + '/' + nextEp;
                 }
             });
         }
@@ -391,12 +421,12 @@ function router() {
         renderSearchResults(query);
     } else if (path.startsWith('/detail/')) {
         updateActiveNav('');
-        const collectionId = path.slice(8);
+        const collectionId = sanitizeId(path.slice(8));
         renderDetailPage(collectionId);
     } else if (path.startsWith('/play/')) {
         updateActiveNav('');
         const parts = path.slice(6).split('/');
-        const collectionId = parts[0];
+        const collectionId = sanitizeId(parts[0]);
         const episodeNum = parts[1] || '1';
         renderPlayerPage(collectionId, episodeNum);
     } else {
